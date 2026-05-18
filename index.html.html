@@ -4,10 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>alt season • Mint</title>
+  <!-- Farcaster Mini App -->
+  <meta name="fc:frame" content="vNext" />
+  <meta name="fc:miniapp" content="true" />
+  <meta name="fc:frame:image" content="https://ui-minting.vercel.app/og-image.png" />
+  <meta name="fc:frame:button:1" content="Mint ALTS" />
+  <meta name="fc:frame:button:1:action" content="launch_frame" />
+
 
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/@farcaster/frame-sdk/dist/index.min.js"></script>
+
   <style>
     @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap');
     
@@ -174,6 +183,24 @@
 
   <script>
     const CONTRACT_ADDRESS = '0x5c65c6156b66aef77c8236402fd254ceefb5b5d2';
+    // Farcaster Mini App Initialization
+    let isInFarcaster = false;
+
+    async function initFarcaster() {
+      try {
+        if (window.farcaster) {
+          isInFarcaster = true;
+          await window.farcaster.ready();
+          console.log('%c[Farcaster] Mini App initialized', 'color: #00ff9d');
+        }
+      } catch (error) {
+        console.log('Not running in Farcaster or SDK not available');
+      }
+    }
+
+    // Call initialization when DOM is ready
+    document.addEventListener('DOMContentLoaded', initFarcaster);
+
     let currentAccount = null;
 
     function showStatus(message, isError = false) {
