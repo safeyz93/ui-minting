@@ -183,23 +183,37 @@
 
   <script>
     const CONTRACT_ADDRESS = '0x5c65c6156b66aef77c8236402fd254ceefb5b5d2';
-    // Farcaster Mini App Initialization
+    // ==================== Farcaster Mini App ====================
     let isInFarcaster = false;
 
-    async function initFarcaster() {
+    async function initFarcasterMiniApp() {
       try {
-        if (window.farcaster) {
+        // Tunggu sampai SDK tersedia
+        if (window.sdk) {
           isInFarcaster = true;
-          await window.farcaster.ready();
-          console.log('%c[Farcaster] Mini App initialized', 'color: #00ff9d');
+          
+          // Beritahu Farcaster bahwa Mini App sudah siap
+          await window.sdk.actions.ready();
+          
+          console.log('%c[Farcaster] Mini App ready', 'color: #00ff9d');
+          
+          // Optional: Bisa tambahkan logic khusus kalau dibuka dari Farcaster
+          // const context = await window.sdk.context;
+        } else {
+          console.log('%c[Info] Not running inside Farcaster', 'color: #888');
         }
       } catch (error) {
-        console.log('Not running in Farcaster or SDK not available');
+        console.log('Farcaster SDK initialization failed:', error);
       }
     }
 
-    // Call initialization when DOM is ready
-    document.addEventListener('DOMContentLoaded', initFarcaster);
+    // Inisialisasi saat halaman siap
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initFarcasterMiniApp);
+    } else {
+      initFarcasterMiniApp();
+    }
+    // ===========================================================
 
     let currentAccount = null;
 
