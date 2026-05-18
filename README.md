@@ -29,7 +29,6 @@ This project is deployed on Vercel.
 
 ## Files
 - `index.html` - Main minting interface
-- `vercel.json` - Vercel configuration for static deployment
 
 ## License
 MIT
