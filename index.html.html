@@ -146,120 +146,116 @@
       DEPLOYED ON BASE • VERIFIED CONTRACT
     </div>
   </div>
+<script>
+  const CONTRACT_ADDRESS = '0x5c65c6156b66aef77c8236402fd254ceefb5b5d2';
+  let currentAccount = null;
 
-  <script>
-    const CONTRACT_ADDRESS = '0x5c65c6156b66aef77c8236402fd254ceefb5b5d2';
-    let currentAccount = null;
+  // Tax = 0.0002 ETH
+  const MINT_TAX_ETH = '0.0002';
 
-    function showStatus(message, isError = false) {
-      const statusSection = document.getElementById('status-section');
-      const statusText = document.getElementById('status-text');
-      
-      statusSection.classList.remove('hidden');
-      statusText.innerHTML = message;
-      statusText.style.color = isError ? '#ff6b6b' : '#ffffff';
+  function showStatus(message, isError = false) {
+    const statusSection = document.getElementById('status-section');
+    const statusText = document.getElementById('status-text');
+    statusSection.classList.remove('hidden');
+    statusText.innerHTML = message;
+    statusText.style.color = isError ? '#ff6b6b' : '#ffffff';
+  }
+
+  function updateTxLink(txHash) {
+    const txLink = document.getElementById('tx-link');
+    const link = txLink.querySelector('a');
+    link.href = `https://basescan.org/tx/${txHash}`;
+    txLink.classList.remove('hidden');
+  }
+
+  async function connectWallet() {
+    if (!window.ethereum) {
+      alert('Please install MetaMask');
+      return;
     }
+    try {
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      currentAccount = accounts[0];
 
-    function updateTxLink(txHash) {
-      const txLink = document.getElementById('tx-link');
-      const link = txLink.querySelector('a');
-      link.href = `https://basescan.org/tx/${txHash}`;
-      txLink.classList.remove('hidden');
+      document.getElementById('wallet-section').classList.add('hidden');
+      document.getElementById('mint-section').classList.remove('hidden');
+
+      const short = currentAccount.slice(0, 6) + '...' + currentAccount.slice(-4);
+      document.getElementById('wallet-address').textContent = short;
+
+      showStatus('Wallet connected');
+    } catch {
+      showStatus('Failed to connect wallet', true);
     }
+  }
 
-    async function connectWallet() {
-      if (!window.ethereum) {
-        alert('Please install MetaMask or another Web3 wallet');
-        return;
-      }
+  function disconnectWallet() {
+    currentAccount = null;
+    document.getElementById('wallet-section').classList.remove('hidden');
+    document.getElementById('mint-section').classList.add('hidden');
+    document.getElementById('status-section').classList.add('hidden');
+    document.getElementById('tx-link').classList.add('hidden');
+  }
 
-      try {
-        const accounts = await window.ethereum.request({ 
-          method: 'eth_requestAccounts' 
-        });
-        
-        currentAccount = accounts[0];
-        
-        // Show mint section
-        document.getElementById('wallet-section').classList.add('hidden');
-        document.getElementById('mint-section').classList.remove('hidden');
-        
-        // Show wallet address
-        const shortAddress = `${currentAccount.slice(0,6)}...${currentAccount.slice(-4)}`;
-        document.getElementById('wallet-address').textContent = shortAddress;
-        
-        showStatus('Wallet connected successfully');
-        
-      } catch (error) {
-        showStatus('Failed to connect wallet', true);
-      }
-    }
+  async function mintTokens() {
+    if (!currentAccount) return;
 
-    function disconnectWallet() {
-      currentAccount = null;
-      document.getElementById('wallet-section').classList.remove('hidden');
-      document.getElementById('mint-section').classList.add('hidden');
-      document.getElementById('status-section').classList.add('hidden');
-      document.getElementById('tx-link').classList.add('hidden');
-    }
+    const mintButton = document.getElementById('mint-button');
+    mintButton.disabled = true;
+    mintButton.innerHTML = 'PROCESSING...';
 
-    async function mintTokens() {
-      if (!currentAccount || !window.ethereum) return;
+    try {
+      showStatus('Please confirm in your wallet...');
 
-      const mintButton = document.getElementById('mint-button');
-      mintButton.disabled = true;
-      mintButton.innerHTML = 'PROCESSING...';
+      // Convert ETH to Wei (hex)
+      const taxInWei = BigInt(Math.floor(parseFloat(MINT_TAX_ETH) * 1e18));
+      const taxHex = '0x' + taxInWei.toString(16);
 
-      try {
-        showStatus('Please confirm the transaction in your wallet...');
+      const txHash = await window.ethereum.request({
+        method: 'eth_sendTransaction',
+        params: [{
+          from: currentAccount,
+          to: CONTRACT_ADDRESS,
+          value: taxHex,
+          data: '0x1249c58b' // mint()
+        }]
+      });
 
-        // 0.0002 ETH in hex
-        const taxValue = '0xB1A2BC2EC50000';
+      showStatus('Transaction submitted. Waiting for confirmation...');
+      updateTxLink(txHash);
 
-        const txHash = await window.ethereum.request({
-          method: 'eth_sendTransaction',
-          params: [{
-            from: currentAccount,
-            to: CONTRACT_ADDRESS,
-            value: taxValue,
-            data: '0x1249c58b' // mint() selector
-          }]
-        });
+      // Poll for receipt
+      const checkReceipt = async () => {
+        try {
+          const receipt = await window.ethereum.request({
+            method: 'eth_getTransactionReceipt',
+            params: [txHash]
+          });
 
-        showStatus('Transaction submitted. Waiting for confirmation...');
-        updateTxLink(txHash);
-
-        // Check receipt
-        const checkReceipt = async () => {
-          try {
-            const receipt = await window.ethereum.request({
-              method: 'eth_getTransactionReceipt',
-              params: [txHash]
-            });
-
-            if (receipt && receipt.status === '0x1') {
-              showStatus('Mint successful! You received 750,000 ALTS.');
-              mintButton.innerHTML = 'MINT SUCCESSFUL';
-            } else if (receipt && receipt.status === '0x0') {
-              showStatus('Transaction failed.', true);
-              mintButton.innerHTML = 'MINT 750,000 ALTS';
-              mintButton.disabled = false;
-            } else {
-              setTimeout(checkReceipt, 3000);
-            }
-          } catch (e) {
+          if (receipt && receipt.status === '0x1') {
+            showStatus('Mint successful! 750,000 ALTS received.');
+            mintButton.innerHTML = 'MINT SUCCESSFUL';
+          } else if (receipt && receipt.status === '0x0') {
+            showStatus('Transaction failed.', true);
+            mintButton.innerHTML = 'MINT 750,000 ALTS';
+            mintButton.disabled = false;
+          } else {
             setTimeout(checkReceipt, 3000);
           }
-        };
+        } catch {
+          setTimeout(checkReceipt, 3000);
+        }
+      };
 
-        setTimeout(checkReceipt, 5000);
+      setTimeout(checkReceipt, 4000);
 
-      } catch (error) {
-        showStatus(error.message || 'Transaction rejected', true);
-        mintButton.innerHTML = 'MINT 750,000 ALTS';
-        mintButton.disabled = false;
-      }
+    } catch (error) {
+      showStatus(error.message || 'Transaction rejected', true);
+      mintButton.innerHTML = 'MINT 750,000 ALTS';
+mintButton.disabled = false;
     }
-  </script>
+  }
+</script>
+  
 </body>
 </html>
