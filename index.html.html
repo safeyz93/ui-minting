@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>alt season • Mint</title>
+
+
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <style>
@@ -63,7 +65,6 @@
         <div class="w-2.5 h-2.5 bg-[#00ff9d] rounded-full"></div>
         <span class="text-sm tracking-[3px] font-medium">ALT SEASON TERMINAL v1.0</span>
       </div>
-      <div class="text-xs text-[#00ff9d]/50">BASE MAINNET</div>
     </div>
   </div>
 
@@ -77,8 +78,25 @@
       <p class="text-xl text-[#00ff9d]/70 mt-1">ALTS • 1,000,000,000 Max Supply</p>
     </div>
 
-    <!-- Main Card -->
-    <div class="border border-[#1f1f1f] bg-[#111111] rounded-2xl p-8 md:p-10 scanline">
+    <!-- Terminal Window -->
+    <div class="border border-[#1f1f1f] bg-[#111111] rounded-2xl overflow-hidden shadow-2xl">
+      
+      <!-- Terminal Title Bar -->
+      <div class="bg-[#1a1a1a] px-3 py-3 flex items-center justify-between border-b border-[#1f1f1f]">
+        <div class="flex items-center gap-2">
+          <!-- Window Controls -->
+          <div class="flex gap-2">
+            <div onclick="window.close()" class="w-3 h-3 rounded-full bg-[#ff5f56] hover:brightness-90 cursor-pointer"></div>
+            <div class="w-3 h-3 rounded-full bg-[#ffbd2e] hover:brightness-90 cursor-pointer"></div>
+            <div class="w-3 h-3 rounded-full bg-[#27c93f] hover:brightness-90 cursor-pointer"></div>
+          </div>
+          <span class="ml-4 text-xs text-[#00ff9d]/60 tracking-widest">mint-terminal — bash</span>
+        </div>
+        <div class="text-[10px] text-[#00ff9d]/40">base:mainnet</div>
+      </div>
+
+      <!-- Main Content -->
+      <div class="p-8 md:p-10 scanline">
       <div class="space-y-8">
         
         <!-- Mint Info -->
@@ -97,12 +115,12 @@
 
         <!-- Rules -->
         <div class="border border-[#1f1f1f] bg-[#0a0a0a] p-5 rounded-xl text-sm">
-          <div class="text-[#00ff9d]/50 text-xs tracking-widest mb-3">MINTING RULES</div>
+          <div class="text-[#00ff9d]/50 text-xs tracking-widest mb-3 text-center">MINTING RULES</div>
           <ul class="space-y-2 text-[#00ff9d]/80 text-[13.5px]">
             <li class="flex gap-2"><span class="text-[#00ff9d]">→</span> One mint per wallet only</li>
             <li class="flex gap-2"><span class="text-[#00ff9d]">→</span> Fixed amount: 750,000 ALTS</li>
             <li class="flex gap-2"><span class="text-[#00ff9d]">→</span> Minting stops at max supply</li>
-            <li class="flex gap-2"><span class="text-[#00ff9d]">→</span> Tax sent directly to dev wallet</li>
+            <li class="flex gap-2"><span class="text-[#00ff9d]">→</span> Tax sent to liquidity</li>
           </ul>
         </div>
 
@@ -122,11 +140,17 @@
             </div>
             <button onclick="disconnectWallet()" class="text-[#00ff9d]/60 hover:text-[#00ff9d] transition-colors text-xs">Disconnect</button>
           </div>
+
+          <!-- Balance -->
+          <div class="flex items-center justify-between bg-[#0a0a0a] border border-[#1f1f1f] rounded-xl px-3 py-3 mb-4">
+            <div class="text-[#00ff9d]/50 text-xs tracking-widest">YOUR BALANCE</div>
+            <div id="balance-display" class="font-mono text-lg font-semibold text-white">—</div>
+          </div>
           
           <button onclick="mintTokens()" 
                   id="mint-button"
-                  class="w-full py-5 text-lg font-semibold bg-[#00ff9d] text-black hover:bg-white active:bg-[#00ff9d]/90 transition-all rounded-xl tracking-wider">
-            MINT 750,000 ALTS
+                  class="w-full py-5 text-lg font-semibold bg-[#00ff9d] text-black hover:bg-white active:bg-[#00ff9d]/90 transition-all rounded-xl tracking-wider flex items-center justify-center gap-2">
+            <span id="mint-button-text">MINT 750,000 ALTS</span>
           </button>
         </div>
 
@@ -141,121 +165,154 @@
 
       </div>
     </div>
+  </div>
 
     <div class="text-center mt-8 text-xs text-[#00ff9d]/40 tracking-[2px]">
       DEPLOYED ON BASE • VERIFIED CONTRACT
     </div>
   </div>
-<script>
-  const CONTRACT_ADDRESS = '0x5c65c6156b66aef77c8236402fd254ceefb5b5d2';
-  let currentAccount = null;
 
-  // Tax = 0.0002 ETH
-  const MINT_TAX_ETH = '0.0002';
+  <script>
+    const CONTRACT_ADDRESS = '0x5c65c6156b66aef77c8236402fd254ceefb5b5d2';
+    let currentAccount = null;
 
-  function showStatus(message, isError = false) {
-    const statusSection = document.getElementById('status-section');
-    const statusText = document.getElementById('status-text');
-    statusSection.classList.remove('hidden');
-    statusText.innerHTML = message;
-    statusText.style.color = isError ? '#ff6b6b' : '#ffffff';
-  }
-
-  function updateTxLink(txHash) {
-    const txLink = document.getElementById('tx-link');
-    const link = txLink.querySelector('a');
-    link.href = `https://basescan.org/tx/${txHash}`;
-    txLink.classList.remove('hidden');
-  }
-
-  async function connectWallet() {
-    if (!window.ethereum) {
-      alert('Please install MetaMask');
-      return;
+    function showStatus(message, isError = false) {
+      const statusSection = document.getElementById('status-section');
+      const statusText = document.getElementById('status-text');
+      
+      statusSection.classList.remove('hidden');
+      statusText.innerHTML = message;
+      statusText.style.color = isError ? '#ff6b6b' : '#ffffff';
     }
-    try {
-      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
-      currentAccount = accounts[0];
 
-      document.getElementById('wallet-section').classList.add('hidden');
-      document.getElementById('mint-section').classList.remove('hidden');
-
-      const short = currentAccount.slice(0, 6) + '...' + currentAccount.slice(-4);
-      document.getElementById('wallet-address').textContent = short;
-
-      showStatus('Wallet connected');
-    } catch {
-      showStatus('Failed to connect wallet', true);
+    function updateTxLink(txHash) {
+      const txLink = document.getElementById('tx-link');
+      const link = txLink.querySelector('a');
+      link.href = `https://basescan.org/tx/${txHash}`;
+      txLink.classList.remove('hidden');
     }
-  }
 
-  function disconnectWallet() {
-    currentAccount = null;
-    document.getElementById('wallet-section').classList.remove('hidden');
-    document.getElementById('mint-section').classList.add('hidden');
-    document.getElementById('status-section').classList.add('hidden');
-    document.getElementById('tx-link').classList.add('hidden');
-  }
+    async function connectWallet() {
+      if (!window.ethereum) {
+        alert('Please install MetaMask or another Web3 wallet');
+        return;
+      }
 
-  async function mintTokens() {
-    if (!currentAccount) return;
+      try {
+        const accounts = await window.ethereum.request({ 
+          method: 'eth_requestAccounts' 
+        });
+        
+        currentAccount = accounts[0];
+        
+        // Show mint section
+        document.getElementById('wallet-section').classList.add('hidden');
+        document.getElementById('mint-section').classList.remove('hidden');
+        
+        // Show wallet address
+        const shortAddress = `${currentAccount.slice(0,6)}...${currentAccount.slice(-4)}`;
+        document.getElementById('wallet-address').textContent = shortAddress;
+        
+        showStatus('Wallet connected successfully');
+        
+      } catch (error) {
+        showStatus('Failed to connect wallet', true);
+      }
+    }
 
-    const mintButton = document.getElementById('mint-button');
-    mintButton.disabled = true;
-    mintButton.innerHTML = 'PROCESSING...';
+    function disconnectWallet() {
+      currentAccount = null;
+      document.getElementById('wallet-section').classList.remove('hidden');
+      document.getElementById('mint-section').classList.add('hidden');
+      document.getElementById('status-section').classList.add('hidden');
+      document.getElementById('tx-link').classList.add('hidden');
+    }
 
-    try {
-      showStatus('Please confirm in your wallet...');
+    async function mintTokens() {
+      if (!currentAccount || !window.ethereum) return;
 
-      // Convert ETH to Wei (hex)
-      const taxInWei = BigInt(Math.floor(parseFloat(MINT_TAX_ETH) * 1e18));
-      const taxHex = '0x' + taxInWei.toString(16);
+      const mintButton = document.getElementById('mint-button');
+      const originalText = 'MINT 750,000 ALTS';
 
-      const txHash = await window.ethereum.request({
-        method: 'eth_sendTransaction',
-        params: [{
-          from: currentAccount,
-          to: CONTRACT_ADDRESS,
-          value: taxHex,
-          data: '0x1249c58b' // mint()
-        }]
-      });
+      // Disable button + loading state
+      mintButton.disabled = true;
+      mintButton.innerHTML = `
+        <span class="flex items-center justify-center gap-2">
+          <i class="fas fa-spinner fa-spin"></i> 
+          CONFIRMING...
+        </span>
+      `;
 
-      showStatus('Transaction submitted. Waiting for confirmation...');
-      updateTxLink(txHash);
+      try {
+        showStatus('Please confirm the transaction in your wallet...');
 
-      // Poll for receipt
-      const checkReceipt = async () => {
-        try {
-          const receipt = await window.ethereum.request({
-            method: 'eth_getTransactionReceipt',
-            params: [txHash]
-          });
+        // 0.0002 ETH in hex
+        const taxValue = '0xB5E620F48000'; // 0.0002 ETH persis
 
-          if (receipt && receipt.status === '0x1') {
-            showStatus('Mint successful! 750,000 ALTS received.');
-            mintButton.innerHTML = 'MINT SUCCESSFUL';
-          } else if (receipt && receipt.status === '0x0') {
-            showStatus('Transaction failed.', true);
-            mintButton.innerHTML = 'MINT 750,000 ALTS';
-            mintButton.disabled = false;
-          } else {
+        const txHash = await window.ethereum.request({
+          method: 'eth_sendTransaction',
+          params: [{
+            from: currentAccount,
+            to: CONTRACT_ADDRESS,
+            value: taxValue,
+            data: '0x1249c58b' // mint() selector
+          }]
+        });
+
+        // Update to pending state
+        mintButton.innerHTML = `
+          <span class="flex items-center justify-center gap-2">
+            <i class="fas fa-spinner fa-spin"></i> 
+            PENDING ONCHAIN...
+          </span>
+        `;
+        showStatus('Transaction submitted. Waiting for confirmation...');
+        updateTxLink(txHash);
+
+        // Check receipt with better states
+        const checkReceipt = async () => {
+          try {
+            const receipt = await window.ethereum.request({
+              method: 'eth_getTransactionReceipt',
+              params: [txHash]
+            });
+
+            if (receipt && receipt.status === '0x1') {
+              showStatus('Mint successful! You received 750,000 ALTS.');
+              mintButton.innerHTML = `
+                <span class="flex items-center justify-center gap-2 text-green-400">
+                  <i class="fas fa-check"></i> 
+                  SUCCESS
+                </span>
+              `;
+              mintButton.style.backgroundColor = '#00ff9d';
+              mintButton.style.color = 'black';
+            } else if (receipt && receipt.status === '0x0') {
+              showStatus('Transaction failed.', true);
+              mintButton.innerHTML = originalText;
+              mintButton.disabled = false;
+              mintButton.style.backgroundColor = '';
+              mintButton.style.color = '';
+            } else {
+              setTimeout(checkReceipt, 3000);
+            }
+          } catch (e) {
             setTimeout(checkReceipt, 3000);
           }
-        } catch {
-          setTimeout(checkReceipt, 3000);
-        }
-      };
+        };
 
-      setTimeout(checkReceipt, 4000);
+        setTimeout(checkReceipt, 4000);
 
-    } catch (error) {
-      showStatus(error.message || 'Transaction rejected', true);
-      mintButton.innerHTML = 'MINT 750,000 ALTS';
-mintButton.disabled = false;
+      } catch (error) {
+        showStatus(error.message || 'Transaction rejected', true);
+        mintButton.innerHTML = originalText;
+        mintButton.disabled = false;
+        mintButton.style.backgroundColor = '';
+        mintButton.style.color = '';
+      }
     }
-  }
-</script>
-  
+
+
+  </script>
 </body>
 </html>
