@@ -1,0 +1,17 @@
+{
+  "accountAssociation": {
+    "header": "",
+    "payload": "",
+    "signature": ""
+  },
+  "frame": {
+    "version": "1",
+    "name": "Alt Season Mint",
+    "iconUrl": "https://ui-minting.vercel.app/icon.png",
+    "homeUrl": "https://ui-minting.vercel.app/",
+    "imageUrl": "https://ui-minting.vercel.app/og-image.png",
+    "buttonTitle": "Mint ALTS",
+    "splashImageUrl": "https://ui-minting.vercel.app/splash.png",
+    "splashBackgroundColor": "#0a0a0a"
+  }
+}
