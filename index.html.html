@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>alt season • Mint</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap');
+    
+    body {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    
+    .terminal-bg {
+      background-color: #0a0a0a;
+    }
+    
+    .accent-green {
+      color: #00ff9d;
+    }
+    
+    .border-green {
+      border-color: #1f1f1f;
+    }
+    
+    .mint-btn {
+      transition: all 0.1s ease;
+    }
+    
+    .mint-btn:hover {
+      transform: translateY(-1px);
+    }
+    
+    .status-box {
+      background-color: #0a0a0a;
+    }
+    
+    .scanline {
+      position: relative;
+    }
+    
+    .scanline::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: linear-gradient(
+        to bottom,
+        transparent 50%,
+        rgba(0, 255, 157, 0.02) 50%
+      );
+      background-size: 100% 4px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="terminal-bg text-[#00ff9d] min-h-screen">
+  <!-- Top Bar -->
+  <div class="border-b border-[#1f1f1f] bg-[#111111]">
+    <div class="max-w-3xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-2.5 h-2.5 bg-[#00ff9d] rounded-full"></div>
+        <span class="text-sm tracking-[3px] font-medium">ALT SEASON TERMINAL v1.0</span>
+      </div>
+      <div class="text-xs text-[#00ff9d]/50">BASE MAINNET</div>
+    </div>
+  </div>
+
+  <div class="max-w-3xl mx-auto px-6 pt-16 pb-20">
+    <!-- Header -->
+    <div class="mb-10">
+      <div class="inline-flex items-center px-4 py-1 border border-[#00ff9d]/30 rounded text-xs tracking-[2px] mb-4">
+        FAIR LAUNCH PROTOCOL
+      </div>
+      <h1 class="text-6xl font-bold tracking-[-2.5px]">alt season</h1>
+      <p class="text-xl text-[#00ff9d]/70 mt-1">ALTS • 1,000,000,000 Max Supply</p>
+    </div>
+
+    <!-- Main Card -->
+    <div class="border border-[#1f1f1f] bg-[#111111] rounded-2xl p-8 md:p-10 scanline">
+      <div class="space-y-8">
+        
+        <!-- Mint Info -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div>
+            <div class="text-[#00ff9d]/50 text-xs tracking-widest mb-2">YOU WILL RECEIVE</div>
+            <div class="text-6xl font-bold tracking-tighter">750,000</div>
+            <div class="text-[#00ff9d]/70 mt-1">ALTS Tokens</div>
+          </div>
+          <div>
+            <div class="text-[#00ff9d]/50 text-xs tracking-widest mb-2">MINT TAX</div>
+            <div class="text-6xl font-bold tracking-tighter">0.0002</div>
+            <div class="text-[#00ff9d]/70 mt-1">ETH (≈ $0.50)</div>
+          </div>
+        </div>
+
+        <!-- Rules -->
+        <div class="border border-[#1f1f1f] bg-[#0a0a0a] p-5 rounded-xl text-sm">
+          <div class="text-[#00ff9d]/50 text-xs tracking-widest mb-3">MINTING RULES</div>
+          <ul class="space-y-2 text-[#00ff9d]/80 text-[13.5px]">
+            <li class="flex gap-2"><span class="text-[#00ff9d]">→</span> One mint per wallet only</li>
+            <li class="flex gap-2"><span class="text-[#00ff9d]">→</span> Fixed amount: 750,000 ALTS</li>
+            <li class="flex gap-2"><span class="text-[#00ff9d]">→</span> Minting stops at max supply</li>
+            <li class="flex gap-2"><span class="text-[#00ff9d]">→</span> Tax sent directly to dev wallet</li>
+          </ul>
+        </div>
+
+        <!-- Wallet Section -->
+        <div id="wallet-section">
+          <button onclick="connectWallet()" 
+                  class="w-full py-4 text-base font-medium border-2 border-[#00ff9d] hover:bg-[#00ff9d] hover:text-black transition-all rounded-xl tracking-wider">
+            CONNECT WALLET
+          </button>
+        </div>
+
+        <!-- Mint Button -->
+        <div id="mint-section" class="hidden">
+          <div class="flex items-center justify-between text-sm px-1 mb-3">
+            <div>
+              Connected: <span id="wallet-address" class="text-white font-mono"></span>
+            </div>
+            <button onclick="disconnectWallet()" class="text-[#00ff9d]/60 hover:text-[#00ff9d] transition-colors text-xs">Disconnect</button>
+          </div>
+          
+          <button onclick="mintTokens()" 
+                  id="mint-button"
+                  class="w-full py-5 text-lg font-semibold bg-[#00ff9d] text-black hover:bg-white active:bg-[#00ff9d]/90 transition-all rounded-xl tracking-wider">
+            MINT 750,000 ALTS
+          </button>
+        </div>
+
+        <!-- Status -->
+        <div id="status-section" class="hidden border border-[#1f1f1f] bg-[#0a0a0a] p-5 rounded-xl">
+          <div class="text-[#00ff9d]/50 text-xs tracking-widest mb-1.5">STATUS</div>
+          <div id="status-text" class="text-white text-[15px]"></div>
+          <div id="tx-link" class="hidden mt-3">
+            <a href="#" target="_blank" class="text-[#00ff9d] hover:underline text-sm">View on BaseScan →</a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="text-center mt-8 text-xs text-[#00ff9d]/40 tracking-[2px]">
+      DEPLOYED ON BASE • VERIFIED CONTRACT
+    </div>
+  </div>
+
+  <script>
+    const CONTRACT_ADDRESS = '0x5c65c6156b66aef77c8236402fd254ceefb5b5d2';
+    let currentAccount = null;
+
+    function showStatus(message, isError = false) {
+      const statusSection = document.getElementById('status-section');
+      const statusText = document.getElementById('status-text');
+      
+      statusSection.classList.remove('hidden');
+      statusText.innerHTML = message;
+      statusText.style.color = isError ? '#ff6b6b' : '#ffffff';
+    }
+
+    function updateTxLink(txHash) {
+      const txLink = document.getElementById('tx-link');
+      const link = txLink.querySelector('a');
+      link.href = `https://basescan.org/tx/${txHash}`;
+      txLink.classList.remove('hidden');
+    }
+
+    async function connectWallet() {
+      if (!window.ethereum) {
+        alert('Please install MetaMask or another Web3 wallet');
+        return;
+      }
+
+      try {
+        const accounts = await window.ethereum.request({ 
+          method: 'eth_requestAccounts' 
+        });
+        
+        currentAccount = accounts[0];
+        
+        // Show mint section
+        document.getElementById('wallet-section').classList.add('hidden');
+        document.getElementById('mint-section').classList.remove('hidden');
+        
+        // Show wallet address
+        const shortAddress = `${currentAccount.slice(0,6)}...${currentAccount.slice(-4)}`;
+        document.getElementById('wallet-address').textContent = shortAddress;
+        
+        showStatus('Wallet connected successfully');
+        
+      } catch (error) {
+        showStatus('Failed to connect wallet', true);
+      }
+    }
+
+    function disconnectWallet() {
+      currentAccount = null;
+      document.getElementById('wallet-section').classList.remove('hidden');
+      document.getElementById('mint-section').classList.add('hidden');
+      document.getElementById('status-section').classList.add('hidden');
+      document.getElementById('tx-link').classList.add('hidden');
+    }
+
+    async function mintTokens() {
+      if (!currentAccount || !window.ethereum) return;
+
+      const mintButton = document.getElementById('mint-button');
+      mintButton.disabled = true;
+      mintButton.innerHTML = 'PROCESSING...';
+
+      try {
+        showStatus('Please confirm the transaction in your wallet...');
+
+        // 0.0002 ETH in hex
+        const taxValue = '0xB1A2BC2EC50000';
+
+        const txHash = await window.ethereum.request({
+          method: 'eth_sendTransaction',
+          params: [{
+            from: currentAccount,
+            to: CONTRACT_ADDRESS,
+            value: taxValue,
+            data: '0x1249c58b' // mint() selector
+          }]
+        });
+
+        showStatus('Transaction submitted. Waiting for confirmation...');
+        updateTxLink(txHash);
+
+        // Check receipt
+        const checkReceipt = async () => {
+          try {
+            const receipt = await window.ethereum.request({
+              method: 'eth_getTransactionReceipt',
+              params: [txHash]
+            });
+
+            if (receipt && receipt.status === '0x1') {
+              showStatus('Mint successful! You received 750,000 ALTS.');
+              mintButton.innerHTML = 'MINT SUCCESSFUL';
+            } else if (receipt && receipt.status === '0x0') {
+              showStatus('Transaction failed.', true);
+              mintButton.innerHTML = 'MINT 750,000 ALTS';
+              mintButton.disabled = false;
+            } else {
+              setTimeout(checkReceipt, 3000);
+            }
+          } catch (e) {
+            setTimeout(checkReceipt, 3000);
+          }
+        };
+
+        setTimeout(checkReceipt, 5000);
+
+      } catch (error) {
+        showStatus(error.message || 'Transaction rejected', true);
+        mintButton.innerHTML = 'MINT 750,000 ALTS';
+        mintButton.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
